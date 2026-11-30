@@ -231,6 +231,23 @@
   .roomlist{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;}
   .roomtag{border:1px solid var(--line); background:var(--bg); color:var(--ok); border-radius:14px; padding:4px 10px; font-size:10px; display:inline-flex; gap:6px; align-items:center;}
   .roomtag button{border:none; background:none; color:var(--bad); cursor:pointer; font-size:12px; padding:0;}
+
+  /* Claude smart dictation */
+  .gear{border:1px solid var(--line); background:var(--bg); color:var(--accent2); border-radius:7px; padding:7px 10px; font:inherit; font-size:14px; cursor:pointer; margin-left:8px; white-space:nowrap;}
+  .tb-btn.ai{border-color:var(--accent); color:var(--accent2); background:rgba(255,122,24,.12); font-weight:700;}
+  .rvw{border-color:var(--accent2) !important; box-shadow:0 0 0 2px rgba(250,204,21,.28) !important; background:rgba(250,204,21,.07) !important;}
+  .ai-ta{min-height:120px;}
+  .draft{border:1px solid var(--line); border-radius:8px; background:var(--bg); padding:10px; margin-top:8px;}
+  .draft .d-top{display:flex; gap:8px; align-items:center; margin-bottom:6px;}
+  .draft .d-tag{font-size:10px; letter-spacing:.4px; text-transform:uppercase; color:var(--accent2); border:1px solid var(--line); border-radius:5px; padding:2px 7px; white-space:nowrap;}
+  .draft .d-loc{flex:1; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .draft textarea{min-height:48px; font-size:13px;}
+  .ai-busy{display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px; padding:10px 0;}
+  .ai-busy .sp{width:16px; height:16px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .ai-note{font-size:11px; color:var(--na); letter-spacing:.3px; margin-top:6px; line-height:1.4;}
+  .ai-err{color:#fca5a5; font-size:12px; margin-top:8px; line-height:1.4;}
+  .pend-badge{display:inline-block; min-width:14px; text-align:center; background:var(--accent); color:#1a1209; border-radius:9px; font-size:9px; font-weight:700; padding:0 4px; margin-left:4px;}
 </style>
 </head>
 <body>
@@ -243,12 +260,14 @@
       <p id="t_sub">Field capture &middot; on-site record &middot; PDF export</p>
     </div>
     <button class="lang" id="langBtn" onclick="toggleLang()">AFR</button>
+    <button class="gear" id="settingsBtn" onclick="openSettings()" title="Settings">⚙</button>
   </header>
 
   <!-- INSPECTION SWITCHER -->
   <div class="topbar">
     <select id="inspSel" onchange="switchInspection(this.value)"></select>
     <button class="tb-btn" onclick="newInspection()" id="t_new">New</button>
+    <button class="tb-btn ai" onclick="openQuickStart()" id="t_quickstart">⚡ Quick</button>
     <button class="tb-btn" onclick="carryForward()" id="t_reinspect">Re-inspect</button>
     <button class="tb-btn" onclick="duplicateInspection()" id="t_dup">Duplicate</button>
     <button class="tb-btn" onclick="deleteInspection()" id="t_delinsp">Delete</button>
@@ -347,7 +366,10 @@
   <div class="filters" id="filters"></div>
   <div id="items"></div>
   <div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button class="tb-btn" onclick="renumberItems()" id="t_renum">⇅ Renumber 1..N</button></div>
-  <button class="add" onclick="addItem()" id="t_additem">＋ Add Inspection Item</button>
+  <div style="display:flex; gap:8px; margin-bottom:16px;">
+    <button class="add" style="flex:1;margin:0" onclick="addItem()" id="t_additem">＋ Add Inspection Item</button>
+    <button class="add" style="flex:none;width:auto;margin:0;padding:15px 18px" onclick="openSmart()" id="t_smartadd">⚡ Smart</button>
+  </div>
 
   <section class="panel">
     <h2 id="t_rs_h">Report sections</h2>
@@ -433,6 +455,80 @@
   </div>
 </div>
 
+<!-- Settings: Claude API key + model (smart dictation) -->
+<div class="modal" id="settings">
+  <div class="phr-card">
+    <h2 class="phr-h" id="t_set_h">Settings — Smart dictation</h2>
+    <div class="field"><label id="t_set_key">Claude API key</label>
+      <input id="set_key" type="password" placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="ai-note" id="t_set_keynote">Stored only on this device. Never shared or built into the file.</div>
+    </div>
+    <div class="field"><label id="t_set_model">Model</label>
+      <select id="set_model">
+        <option value="claude-haiku-5-5">Haiku (fast, cheapest)</option>
+        <option value="claude-sonnet-5-5">Sonnet (better splitting)</option>
+      </select>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);margin:2px 0 6px;cursor:pointer;">
+      <input type="checkbox" id="set_nopersist" style="width:auto;flex:none;"> <span id="t_set_nopersist">Don't keep the key on this device (paste each time)</span>
+    </label>
+    <div class="ai-note" id="set_sec"><span id="t_set_sec">Use a dedicated key with a spend limit, and keep your phone locked.</span> <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" style="color:var(--accent2);white-space:nowrap" id="t_set_seclink">Manage keys →</a></div>
+    <div id="set_status" class="ai-note"></div>
+    <div class="phr-add" style="flex-wrap:wrap;">
+      <button onclick="testClaudeKey()" id="t_set_test">Test key</button>
+      <button class="prim" onclick="saveSettings()" id="t_set_save">Save</button>
+      <button onclick="clearClaudeKey()" id="t_set_clear">Clear key</button>
+    </div>
+    <button onclick="closeSettings()" id="t_set_close" class="phr-close">Close</button>
+  </div>
+</div>
+
+<!-- Quick start: dictate a whole inspection -->
+<div class="modal" id="qs">
+  <div class="phr-card">
+    <h2 class="phr-h" id="t_qs_h">⚡ Quick start — dictate the inspection</h2>
+    <div class="ai-note" id="t_qs_hint">Say the project, number, date, client, contractor, then each snag. Claude fills what it can; blanks are highlighted for you.</div>
+    <div class="notes-head" style="margin-top:10px"><label id="t_qs_lbl">Dictation</label>
+      <button class="mic" id="mic_qs" data-rec="0" onclick="modalDictate('qs_text','mic_qs')"><span class="dot"></span><span id="t_qs_dict">Dictate</span></button>
+    </div>
+    <textarea id="qs_text" class="ai-ta" placeholder="e.g. Piketberg Hospital, job M4897, today, client DOI, contractor ABC, snag one: plant room grille rattling, major. snag two: ..."></textarea>
+    <div id="qs_busy" class="ai-busy" style="display:none"><span class="sp"></span><span id="t_ai_working">Processing…</span></div>
+    <div id="qs_err" class="ai-err" style="display:none"></div>
+    <div class="phr-add" style="margin-top:10px;">
+      <button class="prim" onclick="runQuickStart()" id="t_qs_go">Create inspection</button>
+    </div>
+    <button onclick="closeQuickStart()" id="t_qs_close" class="phr-close">Close</button>
+  </div>
+</div>
+
+<!-- Smart: split rambling dictation into draft snags -->
+<div class="modal" id="smart">
+  <div class="phr-card">
+    <h2 class="phr-h" id="t_sm_h">⚡ Smart snags — dictate freely</h2>
+    <div id="sm_input">
+      <div class="ai-note" id="t_sm_hint">Ramble through everything; Claude splits it into separate snags and fixes obvious mishearings. Nothing is saved until you accept.</div>
+      <div class="notes-head" style="margin-top:10px"><label id="t_sm_lbl">Dictation</label>
+        <button class="mic" id="mic_smart" data-rec="0" onclick="modalDictate('sm_text','mic_smart')"><span class="dot"></span><span id="t_sm_dict">Dictate</span></button>
+      </div>
+      <textarea id="sm_text" class="ai-ta" placeholder="e.g. ward 3 grille rattling, and the condensate drain isn't insulated, oh and the hose reel door is jammed..."></textarea>
+      <div id="sm_busy" class="ai-busy" style="display:none"><span class="sp"></span><span id="t_ai_working2">Processing…</span></div>
+      <div id="sm_err" class="ai-err" style="display:none"></div>
+      <div class="phr-add" style="margin-top:10px;">
+        <button class="prim" onclick="runSmart()" id="t_sm_go">Split into snags</button>
+      </div>
+    </div>
+    <div id="sm_review" style="display:none">
+      <div class="ai-note" id="t_sm_rev">Review the draft snags, edit if needed, then add them.</div>
+      <div id="sm_drafts"></div>
+      <div class="phr-add" style="margin-top:10px;">
+        <button class="prim" onclick="acceptSmart()" id="t_sm_accept">Add snags</button>
+        <button onclick="smartBack()" id="t_sm_back">Back</button>
+      </div>
+    </div>
+    <button onclick="closeSmart()" id="t_sm_close" class="phr-close">Close</button>
+  </div>
+</div>
+
 <script>
 /* ================= i18n ================= */
 const I18N={
@@ -460,6 +556,11 @@ const I18N={
     dupitem:'Duplicate item',reinspect:'Re-inspect',
     plan_h:'Plan / Drawing',planimport:'＋ Add PDF plan',planrename:'Rename',plandel:'✕ Page',
     spell_h:'Spell check — review before export',spell_fix:'Fix in app',spell_go:'Export anyway',spell_add:'add word',
+    ai_q:'⚡ Quick',ai_smart:'⚡ Smart',ai_working:'Processing…',
+    set_h:'Settings — Smart dictation',set_key:'Claude API key',set_keynote:'Stored only on this device. Never shared or built into the file.',set_model:'Model',set_test:'Test key',set_save:'Save',set_clear:'Clear key',set_close:'Close',
+    set_nopersist:'Don’t keep the key on this device (paste each time)',set_sec:'Use a dedicated key with a spend limit, and keep your phone locked.',set_seclink:'Manage keys →',
+    qs_h:'⚡ Quick start — dictate the inspection',qs_hint:'Say the project, number, date, client, contractor, then each snag. Claude fills what it can; blanks are highlighted for you.',qs_lbl:'Dictation',qs_go:'Create inspection',qs_close:'Close',
+    sm_h:'⚡ Smart snags — dictate freely',sm_hint:'Ramble through everything; Claude splits it into separate snags and fixes obvious mishearings. Nothing is saved until you accept.',sm_lbl:'Dictation',sm_go:'Split into snags',sm_rev:'Review the draft snags, edit if needed, then add them.',sm_accept:'Add snags',sm_back:'Back',sm_close:'Close',
     pmpin:'Pin snag',pmsym:'MEP symbol',pmdraw:'Pen',pmmove:'Move',pmroom:'Mark room',pmzone:'Draw room',room:'Room',planlink:'Plan',nolink:'Not on plan',
     disc_hvac:'HVAC',disc_wet:'Wet',disc_drain:'Drainage',disc_fire:'Fire',penundo:'Undo',penclear:'Clear',
     pdf_title:'INSPECTION SNAG LIST',pdf_sub:'Works completed — site inspection record',
@@ -505,6 +606,11 @@ const I18N={
     dupitem:'Dupliseer item',reinspect:'Herinspeksie',
     plan_h:'Plan / Tekening',planimport:'＋ Voeg PDF-plan by',planrename:'Hernoem',plandel:'✕ Bladsy',
     spell_h:'Speltoets — gaan na voor uitvoer',spell_fix:'Regstel in app',spell_go:'Voer in elk geval uit',spell_add:'voeg woord by',
+    ai_q:'⚡ Vinnig',ai_smart:'⚡ Slim',ai_working:'Verwerk…',
+    set_h:'Instellings — Slim diktering',set_key:'Claude API-sleutel',set_keynote:'Slegs op hierdie toestel gestoor. Nooit gedeel of in die lêer ingebou nie.',set_model:'Model',set_test:'Toets sleutel',set_save:'Stoor',set_clear:'Verwyder sleutel',set_close:'Sluit',
+    set_nopersist:'Moenie die sleutel op hierdie toestel hou nie (plak elke keer)',set_sec:'Gebruik ’n toegewyde sleutel met ’n bestedingslimiet, en hou jou foon gesluit.',set_seclink:'Bestuur sleutels →',
+    qs_h:'⚡ Vinnige begin — dikteer die inspeksie',qs_hint:'Sê die projek, nommer, datum, kliënt, kontrakteur, dan elke fout. Claude vul in wat dit kan; leë velde word uitgelig.',qs_lbl:'Diktering',qs_go:'Skep inspeksie',qs_close:'Sluit',
+    sm_h:'⚡ Slim foute — dikteer vrylik',sm_hint:'Praat deur alles; Claude verdeel dit in aparte foute en stel ooglopende foute reg. Niks word gestoor voor jy aanvaar nie.',sm_lbl:'Diktering',sm_go:'Verdeel in foute',sm_rev:'Gaan die konsepfoute na, wysig indien nodig, en voeg by.',sm_accept:'Voeg foute by',sm_back:'Terug',sm_close:'Sluit',
     pmpin:'Pen fout',pmsym:'MEP simbool',pmdraw:'Pen',pmmove:'Skuif',pmroom:'Merk kamer',pmzone:'Teken kamer',room:'Kamer',planlink:'Plan',nolink:'Nie op plan',
     disc_hvac:'HVAC',disc_wet:'Nat',disc_drain:'Riolering',disc_fire:'Brand',penundo:'Ontdoen',penclear:'Vee uit',
     pdf_title:'INSPEKSIE FOUTLYS',pdf_sub:'Werk voltooi — terrein-inspeksierekord',
@@ -554,6 +660,12 @@ function applyLang(){
   set('cam_flip','cam_flip');set('cam_shoot','cam_shoot');set('cam_close','cam_close');
   set('t_word','word');set('t_phrases','phrases');set('t_phradd','phradd');set('t_phrclose','phrclose');
   set('t_spell_h','spell_h');set('t_spell_fix','spell_fix');set('t_spell_go','spell_go');
+  set('t_quickstart','ai_q');set('t_smartadd','ai_smart');
+  set('t_set_h','set_h');set('t_set_key','set_key');set('t_set_keynote','set_keynote');set('t_set_model','set_model');set('t_set_test','set_test');set('t_set_save','set_save');set('t_set_clear','set_clear');set('t_set_close','set_close');
+  set('t_set_nopersist','set_nopersist');set('t_set_sec','set_sec');set('t_set_seclink','set_seclink');
+  set('t_ai_working','ai_working');set('t_ai_working2','ai_working');
+  set('t_qs_h','qs_h');set('t_qs_hint','qs_hint');set('t_qs_lbl','qs_lbl');set('t_qs_go','qs_go');set('t_qs_close','qs_close');set('t_qs_dict','dictate');
+  set('t_sm_h','sm_h');set('t_sm_hint','sm_hint');set('t_sm_lbl','sm_lbl');set('t_sm_go','sm_go');set('t_sm_rev','sm_rev');set('t_sm_accept','sm_accept');set('t_sm_back','sm_back');set('t_sm_close','sm_close');set('t_sm_dict','dictate');
   { const pn=document.getElementById('phraseNew'); if(pn) pn.placeholder=T('phrnew'); }
   const h=document.getElementById('hint'); if(!h.dataset.flashing) h.textContent=T('autosave');
   renderFieldHides();
@@ -1373,6 +1485,238 @@ function toggleDictation(id){ if(!SR){ flash(lang==='af'?'Diktering nie onderste
 function stopDictation(){ const id=recId; if(rec){ try{rec.stop();}catch(e){} rec=null; } recId=null; if(id!=null) setMic(id,false); }
 function setMic(id,on){ const b=document.getElementById('mic_'+id); if(!b) return; b.dataset.rec=on?'1':'0'; b.innerHTML=`<span class="dot"></span>${on?T('stop'):T('dictate')}`; }
 
+/* ================= Claude smart dictation (Quick start + Smart snags) ================= */
+const CLAUDE_KEY_LS='snag_claude_key', CLAUDE_MODEL_LS='snag_claude_model', PENDING_LS='snag_pending';
+const CLAUDE_URL='https://api.anthropic.com/v1/messages';
+let sessionKey='';   // in-memory only, used in "don't keep the key" mode
+function noPersist(){ try{ return localStorage.getItem('snag_claude_nopersist')==='1'; }catch(e){ return false; } }
+function claudeKey(){ if(noPersist()) return sessionKey||''; try{ return localStorage.getItem(CLAUDE_KEY_LS)||''; }catch(e){ return ''; } }
+function claudeModel(){ try{ return localStorage.getItem(CLAUDE_MODEL_LS)||'claude-haiku-5-5'; }catch(e){ return 'claude-haiku-5-5'; } }
+function aiErr(msg){ return new Error(msg); }
+
+// Direct browser fetch to the Messages API. Returns the assistant text, or throws a friendly error.
+async function claudeCall(system, userText, maxTokens){
+  const key=claudeKey();
+  if(!key) throw aiErr(lang==='af'?'Geen Claude-sleutel. Voeg dit by onder Instellings (⚙).':'No Claude key. Add it in Settings (⚙).');
+  if(!navigator.onLine) throw aiErr('__OFFLINE__');
+  let res;
+  try{
+    res=await fetch(CLAUDE_URL,{ method:'POST', headers:{
+      'content-type':'application/json',
+      'x-api-key':key,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    }, body:JSON.stringify({ model:claudeModel(), max_tokens:maxTokens||3000, system, messages:[{role:'user',content:userText}] }) });
+  }catch(e){ throw aiErr('__OFFLINE__'); }   // network failure looks the same as offline
+  if(!res.ok){
+    let detail=''; try{ const j=await res.json(); detail=(j.error&&j.error.message)||''; }catch(e){}
+    if(res.status===401||res.status===403) throw aiErr(lang==='af'?'Sleutel verwerp. Gaan die API-sleutel na (⚙).':'Key rejected. Check the API key (⚙).');
+    if(res.status===429) throw aiErr(lang==='af'?'Te veel versoeke. Probeer netnou weer.':'Rate limited. Try again shortly.');
+    throw aiErr((lang==='af'?'Claude-fout ':'Claude error ')+res.status+(detail?': '+detail:''));
+  }
+  const data=await res.json();
+  const txt=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();
+  if(!txt) throw aiErr(lang==='af'?'Leë antwoord van Claude.':'Empty response from Claude.');
+  return txt;
+}
+// Robust JSON extraction (handles ```json fences and surrounding prose).
+function parseClaudeJSON(txt){
+  let s=String(txt).trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  try{ return JSON.parse(s); }catch(e){}
+  const a=s.indexOf('{'), b=s.lastIndexOf('}');
+  if(a>=0&&b>a){ try{ return JSON.parse(s.slice(a,b+1)); }catch(e){} }
+  throw aiErr(lang==='af'?'Kon nie Claude se antwoord lees nie.':'Could not read Claude’s reply.');
+}
+// --- map Claude's values onto the app's existing enums/fields ---
+function mapTrade(t){ if(!t) return ''; const s=String(t).toLowerCase().trim();
+  const hit=TRADES.find(x=>x.toLowerCase()===s); if(hit) return hit;
+  if(/wet|plumb|water|drain|sanitar|sewer/.test(s)) return 'Wet Services';
+  if(/hvac|mech|aircon|air\b|duct|ventil|cool|heat|chill/.test(s)) return 'HVAC';
+  if(/fire|sprinkler|hydrant|hose reel/.test(s)) return 'Fire';
+  if(/electr\w*onic|bms|data|comms?|ict|cctv|access control|security/.test(s)) return 'Electronics';
+  if(/electric|power|light|db\b|db board|distribution board|cable|wiring/.test(s)) return 'Electrical';
+  if(/general|other|misc/.test(s)) return 'General/Other';
+  return ''; }
+function mapPriority(p){ if(!p) return ''; const s=String(p).toLowerCase().trim();
+  const hit=PRIORITIES.find(x=>x.toLowerCase()===s); if(hit) return hit;
+  if(/crit|urgent|high|safety|danger/.test(s)) return 'Critical';
+  if(/major|medium|\bmed\b|moderate/.test(s)) return 'Major';
+  if(/minor|low|cosmetic/.test(s)) return 'Minor';
+  return ''; }
+function mapDate(d){ d=(d||'').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:''; }
+function aiNotes(sn){ return [sn.notes||'', sn.responsibility?((lang==='af'?'Verantwoordelikheid: ':'Responsibility: ')+sn.responsibility):''].filter(Boolean).join('\n'); }
+function snagFromAI(sn){ seq++;
+  return {id:uid(),snag:seq,loc:sn.loc||'',asset:'',life:'',system:'',specref:'',closedate:'',sourceref:'',status:'',condition:'',
+    recommendation:'',room:sn.room||'',trade:mapTrade(sn.trade),priority:mapPriority(sn.priority),notes:aiNotes(sn),
+    photos:[],audio:null,gps:null,ts:nowStamp(),history:[],children:[]}; }
+function snagFromAIObj(sn,n){ return {id:uid(),snag:n,loc:sn.loc||'',asset:'',life:'',system:'',specref:'',closedate:'',sourceref:'',status:'',condition:'',
+    recommendation:'',room:sn.room||'',trade:mapTrade(sn.trade),priority:mapPriority(sn.priority),notes:aiNotes(sn),
+    photos:[],audio:null,gps:null,ts:nowStamp(),history:[],children:[]}; }
+
+const QS_SYSTEM=()=>`You turn a site inspector's dictation (English or Afrikaans) into a structured building-services snag inspection. Today is ${new Date().toISOString().slice(0,10)}; resolve "today"/"vandag" to that date.
+Return ONLY valid JSON (no markdown) in exactly this shape:
+{"header":{"name":null,"no":null,"date":null,"client":null,"contractor":null,"inspector":null,"addr":null,"weather":null,"attendees":null,"inspection_type":null},
+"snags":[{"loc":null,"room":null,"trade":null,"priority":null,"notes":"","responsibility":null}]}
+Rules:
+- Use ONLY information actually stated. If something is not given, use null (empty string "" for a snag's notes). NEVER guess, infer, or invent values.
+- "no" is the project/job number. "date" must be YYYY-MM-DD or null. "inspection_type" is "survey" for a condition survey, else "snag".
+- Fix obvious mis-hearings of building-services terms (e.g. "condensation drain" -> "condensate drain", "H fac" -> "HVAC").
+- Each snag = ONE issue; split multiple issues into separate snags. "notes" is a clean, corrected description.
+- "trade" must be EXACTLY one of: HVAC, Wet Services, Fire, Electrical, Electronics, General/Other - or null.
+- "priority" must be EXACTLY one of: Critical, Major, Minor - or null.`;
+const SMART_SYSTEM=()=>`You split a site inspector's rambling dictation (English or Afrikaans) into separate building-services snags.
+Return ONLY valid JSON (no markdown): {"snags":[{"loc":null,"room":null,"trade":null,"priority":null,"notes":""}]}
+Rules:
+- Each snag = ONE issue; split multiple issues into separate snags. "notes" is a clean, corrected description of that one issue.
+- Use ONLY what is stated; use null when a field isn't mentioned. NEVER guess or invent.
+- Fix obvious mis-hearings of building-services terms (e.g. "condensation drain" -> "condensate drain").
+- "trade" EXACTLY one of: HVAC, Wet Services, Fire, Electrical, Electronics, General/Other - or null.
+- "priority" EXACTLY one of: Critical, Major, Minor - or null.`;
+
+/* ---- Settings ---- */
+function openSettings(){ setVal('set_key',claudeKey()); const m=document.getElementById('set_model'); if(m) m.value=claudeModel();
+  const np=document.getElementById('set_nopersist'); if(np) np.checked=noPersist();
+  document.getElementById('set_status').textContent=''; document.getElementById('settings').classList.add('on'); }
+function closeSettings(){ document.getElementById('settings').classList.remove('on'); }
+// apply the typed key according to the "keep on device" choice; returns nothing (sets storage/session)
+function applyKeyChoice(k,np){ try{ localStorage.setItem('snag_claude_nopersist', np?'1':'0'); }catch(e){}
+  if(np){ sessionKey=k; try{ localStorage.removeItem(CLAUDE_KEY_LS); }catch(e){} }
+  else { sessionKey=''; try{ if(k) localStorage.setItem(CLAUDE_KEY_LS,k); }catch(e){} } }
+function saveSettings(){ const k=val('set_key').trim(), m=val('set_model'); const np=document.getElementById('set_nopersist').checked;
+  try{ localStorage.setItem(CLAUDE_MODEL_LS,m); }catch(e){} applyKeyChoice(k,np);
+  document.getElementById('set_status').textContent = np ? (lang==='af'?'Gestoor — sleutel nie op toestel bewaar nie.':'Saved — key not kept on this device.') : (lang==='af'?'Gestoor.':'Saved.');
+  updateAiButtons(); flash(lang==='af'?'Instellings gestoor.':'Settings saved.'); }
+function clearClaudeKey(){ sessionKey=''; try{ localStorage.removeItem(CLAUDE_KEY_LS); }catch(e){} setVal('set_key','');
+  document.getElementById('set_status').textContent=lang==='af'?'Sleutel verwyder.':'Key cleared.'; updateAiButtons(); }
+async function testClaudeKey(){ const st=document.getElementById('set_status'); const k=val('set_key').trim();
+  if(k){ applyKeyChoice(k, document.getElementById('set_nopersist').checked); }
+  st.textContent=lang==='af'?'Toets…':'Testing…';
+  try{ await claudeCall('Reply with the single word OK.','ping',16); st.textContent=(lang==='af'?'Werk ✓ ':'Working ✓ ')+'('+claudeModel().replace('claude-','')+')'; }
+  catch(e){ st.textContent='✕ '+(e.message==='__OFFLINE__'?(lang==='af'?'Geen internet.':'No internet.'):e.message); } }
+
+/* ---- shared modal dictation ---- */
+let mrec=null, mrecBtn=null;
+function setModalMic(btnId,on){ const b=document.getElementById(btnId); if(!b) return; b.dataset.rec=on?'1':'0'; const lbl=b.querySelector('span:last-child'); if(lbl) lbl.textContent=on?T('stop'):T('dictate'); }
+function stopModalDictation(){ if(mrec){ try{mrec.stop();}catch(e){} mrec=null; } if(mrecBtn) setModalMic(mrecBtn,false); mrecBtn=null; }
+function modalDictate(taId,btnId){ if(!SR){ flash(lang==='af'?'Diktering nie ondersteun nie.':'Dictation not supported here.'); return; }
+  if(mrecBtn===btnId){ stopModalDictation(); return; } if(mrec){ stopModalDictation(); }
+  const ta=document.getElementById(taId); if(!ta) return;
+  mrec=new SR(); mrec.lang=lang==='af'?'af-ZA':'en-ZA'; mrec.continuous=false; mrec.interimResults=true; mrec.maxAlternatives=1;
+  const base=ta.value?ta.value.replace(/\s+$/,'')+' ':''; let finalText='';
+  mrec.onresult=e=>{ let interim='',fin=''; for(let i=0;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) fin=t; else interim=t; } if(fin) finalText=fin;
+    ta.value=(base+(finalText||interim)).replace(/\s+/g,' ').trimStart(); };
+  mrec.onerror=e=>{ if(e.error==='not-allowed'||e.error==='service-not-allowed') flash(lang==='af'?'Mikrofoon geweier.':'Microphone permission denied.'); else if(e.error==='no-speech') flash(lang==='af'?'Geen spraak nie.':'No speech detected.'); stopModalDictation(); };
+  mrec.onend=()=>{ if(mrecBtn===btnId) stopModalDictation(); };
+  try{ mrec.start(); mrecBtn=btnId; setModalMic(btnId,true); }catch(e){ flash('Could not start microphone.'); }
+}
+
+/* ---- Quick start (whole inspection) ---- */
+function openQuickStart(){ stopModalDictation(); document.getElementById('qs_err').style.display='none'; document.getElementById('qs_busy').style.display='none'; document.getElementById('qs').classList.add('on'); }
+function closeQuickStart(){ stopModalDictation(); document.getElementById('qs').classList.remove('on'); }
+async function runQuickStart(){
+  stopModalDictation(); const text=val('qs_text').trim();
+  if(!text){ flash(lang==='af'?'Dikteer eers iets.':'Dictate something first.'); return; }
+  const err=document.getElementById('qs_err'), busy=document.getElementById('qs_busy'); err.style.display='none';
+  if(!claudeKey()){ err.textContent=lang==='af'?'Geen Claude-sleutel — maak Instellings (⚙) oop.':'No Claude key — open Settings (⚙).'; err.style.display='block'; return; }
+  if(!navigator.onLine){ queuePending('qs',text); closeQuickStart(); flash(lang==='af'?'Geen sein — gestoor; verwerk outomaties later.':'No signal — saved; will process automatically later.'); return; }
+  busy.style.display='flex';
+  try{
+    const data=parseClaudeJSON(await claudeCall(QS_SYSTEM(), text, 4000));
+    buildInspectionFromAI(data); closeQuickStart();
+    flash(lang==='af'?'Inspeksie geskep — gaan uitgeligte leë velde na.':'Inspection created — review the highlighted blanks.');
+  }catch(e){ busy.style.display='none';
+    if(e.message==='__OFFLINE__'){ queuePending('qs',text); closeQuickStart(); flash(lang==='af'?'Geen sein — gestoor vir later.':'No signal — saved for later.'); return; }
+    err.textContent=e.message; err.style.display='block'; return;
+  }
+  busy.style.display='none';
+}
+function buildInspectionFromAI(data){
+  const h=(data&&data.header)||{}; const snags=Array.isArray(data&&data.snags)?data.snags:[];
+  saveCurrentToStore();
+  const id=uid(); const snap=blankSnapshot(); snap.mode=(/surv|toestand/i.test(h.inspection_type||''))?'survey':'snag';
+  store.inspections[id]=snap; store.order.push(id); store.current=id; loadCurrentFromStore();
+  setVal('p_name',h.name||''); setVal('p_no',h.no||''); setVal('p_client',h.client||'');
+  setVal('p_addr',h.addr||''); setVal('p_inspector',h.inspector||''); setVal('p_contractor',h.contractor||''); setVal('p_weather',h.weather||'');
+  if(mapDate(h.date)) setVal('p_date',mapDate(h.date));    // else keep today's default
+  if(h.attendees){ const cur=val('f_details'); setVal('f_details',(cur?cur+'\n':'')+(lang==='af'?'Teenwoordig: ':'Attendees: ')+h.attendees); }
+  items=[]; seq=0; snags.forEach(sn=>items.push(snagFromAI(sn))); if(!items.length) addItem();
+  touchNow(); renderInspSelector(); render(); applyLang(); highlightBlanks(); window.scrollTo(0,0);
+}
+
+/* ---- Smart snags (within an inspection) ---- */
+let smartDrafts=[];
+function openSmart(){ stopModalDictation(); smartDrafts=[]; document.getElementById('sm_input').style.display='block'; document.getElementById('sm_review').style.display='none';
+  document.getElementById('sm_err').style.display='none'; document.getElementById('sm_busy').style.display='none'; document.getElementById('smart').classList.add('on'); }
+function closeSmart(){ stopModalDictation(); document.getElementById('smart').classList.remove('on'); }
+function smartBack(){ document.getElementById('sm_review').style.display='none'; document.getElementById('sm_input').style.display='block'; }
+async function runSmart(){
+  stopModalDictation(); const text=val('sm_text').trim();
+  if(!text){ flash(lang==='af'?'Dikteer eers iets.':'Dictate something first.'); return; }
+  const err=document.getElementById('sm_err'), busy=document.getElementById('sm_busy'); err.style.display='none';
+  if(!claudeKey()){ err.textContent=lang==='af'?'Geen Claude-sleutel — maak Instellings (⚙) oop.':'No Claude key — open Settings (⚙).'; err.style.display='block'; return; }
+  if(!navigator.onLine){ queuePending('smart',text,store.current); closeSmart(); flash(lang==='af'?'Geen sein — gestoor; verwerk later.':'No signal — saved; will process later.'); return; }
+  busy.style.display='flex';
+  try{
+    const data=parseClaudeJSON(await claudeCall(SMART_SYSTEM(), text, 3000));
+    smartDrafts=(Array.isArray(data.snags)?data.snags:[]).map(sn=>({loc:sn.loc||'',room:sn.room||'',trade:mapTrade(sn.trade),priority:mapPriority(sn.priority),notes:sn.notes||''}));
+    busy.style.display='none';
+    if(!smartDrafts.length){ err.textContent=lang==='af'?'Geen foute gevind nie.':'No snags found.'; err.style.display='block'; return; }
+    renderSmartDrafts(); document.getElementById('sm_input').style.display='none'; document.getElementById('sm_review').style.display='block';
+  }catch(e){ busy.style.display='none';
+    if(e.message==='__OFFLINE__'){ queuePending('smart',text,store.current); closeSmart(); flash(lang==='af'?'Geen sein — gestoor vir later.':'No signal — saved for later.'); return; }
+    err.textContent=e.message; err.style.display='block';
+  }
+}
+function renderSmartDrafts(){ const el=document.getElementById('sm_drafts');
+  el.innerHTML=smartDrafts.map((d,i)=>`<div class="draft">
+    <div class="d-top"><span class="d-tag">${escHtml([d.trade,d.priority].filter(Boolean).join(' · ')||T('snag_no'))}</span>
+      <span class="d-loc">${escHtml(d.loc||(lang==='af'?'(geen ligging)':'(no location)'))}</span>
+      <button class="del" onclick="delDraft(${i})">✕</button></div>
+    <input value="${escAttr(d.loc)}" oninput="smartDrafts[${i}].loc=this.value" placeholder="${escAttr(T('loc'))}" style="margin-bottom:6px">
+    <textarea oninput="smartDrafts[${i}].notes=this.value" placeholder="${escAttr(T('notes'))}">${escHtml(d.notes)}</textarea>
+  </div>`).join(''); }
+function delDraft(i){ smartDrafts.splice(i,1); if(!smartDrafts.length){ smartBack(); return; } renderSmartDrafts(); }
+function acceptSmart(){ if(!smartDrafts.length){ closeSmart(); return; }
+  const n=smartDrafts.length; smartDrafts.forEach(d=>items.push(snagFromAI(d))); smartDrafts=[]; touch(); render(); closeSmart();
+  flash((lang==='af'?'Bygevoeg: ':'Added ')+n+(lang==='af'?' foute.':' snags.')); }
+
+/* ---- offline pending queue ---- */
+function loadPending(){ try{ return JSON.parse(localStorage.getItem(PENDING_LS)||'[]'); }catch(e){ return []; } }
+function savePending(arr){ try{ localStorage.setItem(PENDING_LS,JSON.stringify(arr)); }catch(e){} }
+function queuePending(type,text,inspId){ const arr=loadPending(); arr.push({type,text,inspId:inspId||null,ts:Date.now()}); savePending(arr); updateAiButtons(); }
+let _processingPending=false;
+async function processPending(){ if(_processingPending||!navigator.onLine||!claudeKey()) return;
+  let arr=loadPending(); if(!arr.length) return; _processingPending=true; let done=0;
+  while(arr.length){ const item=arr[0];
+    try{
+      if(item.type==='qs'){ buildInspectionFromAI(parseClaudeJSON(await claudeCall(QS_SYSTEM(),item.text,4000))); }
+      else { const data=parseClaudeJSON(await claudeCall(SMART_SYSTEM(),item.text,3000)); addSnagsToInspection(item.inspId,Array.isArray(data.snags)?data.snags:[]); }
+      arr.shift(); savePending(arr); done++;
+    }catch(e){ if(e.message==='__OFFLINE__') break;   // still offline: keep and retry later
+      arr.shift(); savePending(arr); }               // other error: drop so it can't block the queue
+  }
+  _processingPending=false; updateAiButtons();
+  if(done){ renderInspSelector(); render(); flash((lang==='af'?'Hangende diktasie verwerk: ':'Processed pending dictation: ')+done); }
+}
+function addSnagsToInspection(inspId,drafts){ if(!drafts.length) return;
+  if(inspId && inspId!==store.current && store.inspections[inspId]){
+    const snap=store.inspections[inspId]; let s=snap.seq||(snap.items||[]).reduce((mx,i)=>Math.max(mx,i.snag||0),0);
+    snap.items=snap.items||[]; drafts.forEach(d=>{ s++; snap.items.push(snagFromAIObj(d,s)); }); snap.seq=s; persistStore();
+  } else { drafts.forEach(d=>items.push(snagFromAI(d))); touch(); }
+}
+/* ---- blank highlighting after an AI import (cleared when the field is edited) ---- */
+function highlightBlanks(){
+  ['p_name','p_no','p_client','p_inspector'].forEach(id=>{ const e=document.getElementById(id); if(e&&!e.value) e.classList.add('rvw'); });
+  document.querySelectorAll('#items .item').forEach(card=>{
+    card.querySelectorAll('[oninput*="loc"],[onchange*="trade"],[onchange*="priority"]').forEach(inp=>{ if(!inp.value) inp.classList.add('rvw'); });
+  });
+}
+function updateAiButtons(){ const n=loadPending().length; const g=document.getElementById('settingsBtn'); if(g) g.innerHTML='⚙'+(n?` <span class="pend-badge">${n}</span>`:''); }
+// clear the review highlight as soon as the inspector touches the field
+document.addEventListener('input', e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('rvw')) e.target.classList.remove('rvw'); }, true);
+document.addEventListener('change', e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('rvw')) e.target.classList.remove('rvw'); }, true);
+window.addEventListener('online', ()=>{ processPending(); });
+
 /* ================= annotation (free / arrow / ellipse) ================= */
 let annotCtx=null, annotImg=new Image(), annotTarget=null, annotShapes=[], annotPen='#ef4444', annotTool='free', drawing=false, startPt=null, curShape=null;
 function openAnnot(id,idx){ annotTarget={id,idx}; annotShapes=[]; const it=items.find(i=>i.id===id); annotImg=new Image();
@@ -2148,6 +2492,7 @@ window.addEventListener('pagehide',()=>{ stopCam(); saveCurrentToStore(); persis
   await loadStore(); applyLang(); loadCurrentFromStore();
   if(items.length===0){ addItem(); } else { render(); }
   renderInspSelector();
+  updateAiButtons(); if(navigator.onLine && claudeKey() && loadPending().length) setTimeout(processPending,1200);
 })();
 </script>
 </body>
