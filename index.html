@@ -371,9 +371,14 @@
   <div class="filters" id="filters"></div>
   <div id="items"></div>
   <div style="display:flex;justify-content:flex-end;margin-bottom:10px;"><button class="tb-btn" onclick="renumberItems()" id="t_renum">⇅ Renumber 1..N</button></div>
-  <div style="display:flex; gap:8px; margin-bottom:16px;">
+  <div id="addRow" style="display:flex; gap:8px; margin-bottom:16px;">
     <button class="add" style="flex:1;margin:0" onclick="addItem()" id="t_additem">＋ Add Inspection Item</button>
     <button class="add" style="flex:none;width:auto;margin:0;padding:15px 18px" onclick="openSmart()" id="t_smartadd">⚡ Smart</button>
+  </div>
+  <div id="quickBar" style="display:none; gap:8px; margin-bottom:16px;">
+    <button class="add" style="flex:1;margin:0;padding:15px 8px" onclick="quickCapture('photo')" id="t_qc_photo">📷 Photo</button>
+    <button class="add" style="flex:1;margin:0;padding:15px 8px" onclick="quickCapture('voice')" id="t_qc_voice">🎙 Voice</button>
+    <button class="add" style="flex:1;margin:0;padding:15px 8px" onclick="quickCapture('note')" id="t_qc_note">📝 Note</button>
   </div>
 
   <section class="panel">
@@ -562,10 +567,10 @@ const I18N={
     dupitem:'Duplicate item',reinspect:'Re-inspect',
     plan_h:'Plan / Drawing',planimport:'＋ Add PDF plan',planrename:'Rename',plandel:'✕ Page',
     spell_h:'Spell check — review before export',spell_fix:'Fix in app',spell_go:'Export anyway',spell_add:'add word',
-    ai_q:'⚡ Quick',ai_smart:'⚡ Smart',ai_working:'Processing…',
+    ai_q:'🎤 Dictate',ai_smart:'⚡ Smart',ai_working:'Processing…',qc_photo:'📷 Photo',qc_voice:'🎙 Voice',qc_note:'📝 Note',
     set_h:'Settings — Smart dictation',set_key:'Claude API key',set_keynote:'Stored only on this device. Never shared or built into the file.',set_model:'Model',set_test:'Test key',set_save:'Save',set_clear:'Clear key',set_close:'Close',
     set_nopersist:'Don’t keep the key on this device (paste each time)',set_sec:'Use a dedicated key with a spend limit, and keep your phone locked.',set_seclink:'Manage keys →',
-    qs_h:'⚡ Quick start — dictate the inspection',qs_hint:'Say the project, number, date, client, contractor, then each snag. Claude fills what it can; blanks are highlighted for you.',qs_lbl:'Dictation',qs_go:'Create inspection',qs_close:'Close',
+    qs_h:'🎤 Dictate the inspection',qs_hint:'Say the project, number, date, client, contractor, then each snag. Claude fills what it can; blanks are highlighted for you.',qs_lbl:'Dictation',qs_go:'Create inspection',qs_close:'Close',
     sm_h:'⚡ Smart snags — dictate freely',sm_hint:'Ramble through everything; Claude splits it into separate snags and fixes obvious mishearings. Nothing is saved until you accept.',sm_lbl:'Dictation',sm_go:'Split into snags',sm_rev:'Review the draft snags, edit if needed, then add them.',sm_accept:'Add snags',sm_back:'Back',sm_close:'Close',
     pmpin:'Pin snag',pmsym:'MEP symbol',pmdraw:'Pen',pmmove:'Move',pmroom:'Mark room',pmzone:'Draw room',room:'Room',planlink:'Plan',nolink:'Not on plan',
     disc_hvac:'HVAC',disc_wet:'Wet',disc_drain:'Drainage',disc_fire:'Fire',penundo:'Undo',penclear:'Clear',
@@ -612,10 +617,10 @@ const I18N={
     dupitem:'Dupliseer item',reinspect:'Herinspeksie',
     plan_h:'Plan / Tekening',planimport:'＋ Voeg PDF-plan by',planrename:'Hernoem',plandel:'✕ Bladsy',
     spell_h:'Speltoets — gaan na voor uitvoer',spell_fix:'Regstel in app',spell_go:'Voer in elk geval uit',spell_add:'voeg woord by',
-    ai_q:'⚡ Vinnig',ai_smart:'⚡ Slim',ai_working:'Verwerk…',
+    ai_q:'🎤 Dikteer',ai_smart:'⚡ Slim',ai_working:'Verwerk…',qc_photo:'📷 Foto',qc_voice:'🎙 Stem',qc_note:'📝 Nota',
     set_h:'Instellings — Slim diktering',set_key:'Claude API-sleutel',set_keynote:'Slegs op hierdie toestel gestoor. Nooit gedeel of in die lêer ingebou nie.',set_model:'Model',set_test:'Toets sleutel',set_save:'Stoor',set_clear:'Verwyder sleutel',set_close:'Sluit',
     set_nopersist:'Moenie die sleutel op hierdie toestel hou nie (plak elke keer)',set_sec:'Gebruik ’n toegewyde sleutel met ’n bestedingslimiet, en hou jou foon gesluit.',set_seclink:'Bestuur sleutels →',
-    qs_h:'⚡ Vinnige begin — dikteer die inspeksie',qs_hint:'Sê die projek, nommer, datum, kliënt, kontrakteur, dan elke fout. Claude vul in wat dit kan; leë velde word uitgelig.',qs_lbl:'Diktering',qs_go:'Skep inspeksie',qs_close:'Sluit',
+    qs_h:'🎤 Dikteer die inspeksie',qs_hint:'Sê die projek, nommer, datum, kliënt, kontrakteur, dan elke fout. Claude vul in wat dit kan; leë velde word uitgelig.',qs_lbl:'Diktering',qs_go:'Skep inspeksie',qs_close:'Sluit',
     sm_h:'⚡ Slim foute — dikteer vrylik',sm_hint:'Praat deur alles; Claude verdeel dit in aparte foute en stel ooglopende foute reg. Niks word gestoor voor jy aanvaar nie.',sm_lbl:'Diktering',sm_go:'Verdeel in foute',sm_rev:'Gaan die konsepfoute na, wysig indien nodig, en voeg by.',sm_accept:'Voeg foute by',sm_back:'Terug',sm_close:'Sluit',
     pmpin:'Pen fout',pmsym:'MEP simbool',pmdraw:'Pen',pmmove:'Skuif',pmroom:'Merk kamer',pmzone:'Teken kamer',room:'Kamer',planlink:'Plan',nolink:'Nie op plan',
     disc_hvac:'HVAC',disc_wet:'Nat',disc_drain:'Riolering',disc_fire:'Brand',penundo:'Ontdoen',penclear:'Vee uit',
@@ -666,7 +671,7 @@ function applyLang(){
   set('cam_flip','cam_flip');set('cam_shoot','cam_shoot');set('cam_close','cam_close');
   set('t_word','word');set('t_phrases','phrases');set('t_phradd','phradd');set('t_phrclose','phrclose');
   set('t_spell_h','spell_h');set('t_spell_fix','spell_fix');set('t_spell_go','spell_go');
-  set('t_quickstart','ai_q');set('t_smartadd','ai_smart');
+  set('t_quickstart','ai_q');set('t_smartadd','ai_smart');set('t_qc_photo','qc_photo');set('t_qc_voice','qc_voice');set('t_qc_note','qc_note');
   set('t_set_h','set_h');set('t_set_key','set_key');set('t_set_keynote','set_keynote');set('t_set_model','set_model');set('t_set_test','set_test');set('t_set_save','set_save');set('t_set_clear','set_clear');set('t_set_close','set_close');
   set('t_set_nopersist','set_nopersist');set('t_set_sec','set_sec');set('t_set_seclink','set_seclink');
   set('t_ai_working','ai_working');set('t_ai_working2','ai_working');
@@ -893,6 +898,11 @@ function moveItem(id,dir){ // dir=-1 move earlier (up), +1 move later (down); nu
   pushUndo(lang==='af'?'skuif item':'move item', ()=>{ const x=items.find(i=>i.id===a.id), y=items.find(i=>i.id===b.id); if(x&&y){ x.snag=an; y.snag=bn; } });
   touch(); render();
 }
+// Quick-inspection one-tap capture: add a fresh entry and jump straight into photo / voice / note
+function quickCapture(kind){ addItem(); const it=items[items.length-1]; if(!it) return; const id=it.id;
+  if(kind==='photo'){ openCamera(id); }
+  else if(kind==='voice'){ toggleAudio(id); }
+  else { const ta=document.getElementById('notes_'+id); if(ta){ ta.focus(); try{ ta.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} } } }
 function renumberItems(){ if(!items.length) return;
   const prev=items.map(i=>({id:i.id,snag:i.snag})), prevSeq=seq;
   pushUndo(lang==='af'?'hernommer':'renumber', ()=>{ prev.forEach(p=>{ const it=items.find(x=>x.id===p.id); if(it) it.snag=p.snag; }); seq=prevSeq; });
@@ -1916,6 +1926,7 @@ function itemCard(it){
 function render(){
   if(recId!=null) stopDictation();
   renderInspSelector(); renderFilters(); renderReportOpts(); applyLangStatic(); updateUndoBtn();
+  { const _qb=document.getElementById('quickBar'), _ar=document.getElementById('addRow'); if(_qb&&_ar){ const q=isQuick(); _qb.style.display=q?'flex':'none'; _ar.style.display=q?'none':'flex'; } }
   const c=document.getElementById('items'); c.innerHTML='';
   const shown=items.filter(passesFilter);
   if(shown.length===0){ c.innerHTML=`<div class="panel" style="text-align:center;color:var(--muted);font-size:12px">${lang==='af'?'Geen items pas by die filter nie.':'No items match the current filter.'}</div>`; return; }
