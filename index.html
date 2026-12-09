@@ -272,6 +272,7 @@
     <select id="inspSel" onchange="switchInspection(this.value)"></select>
     <button class="tb-btn" onclick="newInspection()" id="t_new">New</button>
     <button class="tb-btn ai" onclick="openQuickStart()" id="t_quickstart">⚡ Quick</button>
+    <button class="tb-btn ai" onclick="openCapture()" id="t_capture">📸 Capture</button>
     <button class="tb-btn" onclick="carryForward()" id="t_reinspect">Re-inspect</button>
     <button class="tb-btn" onclick="duplicateInspection()" id="t_dup">Duplicate</button>
     <button class="tb-btn" onclick="deleteInspection()" id="t_delinsp">Delete</button>
@@ -283,7 +284,6 @@
     <div class="seg" id="modeSeg">
       <button class="seg-btn" data-mode="snag" onclick="setMode('snag')" id="t_mode_snag">Snag list</button>
       <button class="seg-btn" data-mode="survey" onclick="setMode('survey')" id="t_mode_survey">Condition survey</button>
-      <button class="seg-btn" data-mode="quick" onclick="setMode('quick')" id="t_mode_quick">Quick</button>
     </div>
   </div>
 
@@ -374,11 +374,6 @@
   <div id="addRow" style="display:flex; gap:8px; margin-bottom:16px;">
     <button class="add" style="flex:1;margin:0" onclick="addItem()" id="t_additem">＋ Add Inspection Item</button>
     <button class="add" style="flex:none;width:auto;margin:0;padding:15px 18px" onclick="openSmart()" id="t_smartadd">⚡ Smart</button>
-  </div>
-  <div id="quickBar" style="display:none; gap:8px; margin-bottom:16px;">
-    <button class="add" style="flex:1;margin:0;padding:15px 8px" onclick="quickCapture('photo')" id="t_qc_photo">📷 Photo</button>
-    <button class="add" style="flex:1;margin:0;padding:15px 8px" onclick="quickCapture('voice')" id="t_qc_voice">🎙 Voice</button>
-    <button class="add" style="flex:1;margin:0;padding:15px 8px" onclick="quickCapture('note')" id="t_qc_note">📝 Note</button>
   </div>
 
   <section class="panel">
@@ -540,6 +535,35 @@
   </div>
 </div>
 
+<!-- Quick Capture → Buddy: raw name/number/date + snags + images; Buddy compiles the snag list -->
+<div class="modal" id="cap">
+  <div class="phr-card">
+    <h2 class="phr-h" id="t_cap_h">📸 Quick Capture → Buddy</h2>
+    <div class="ai-note" id="t_cap_hint">Type or speak the project name, number and snags, add image files, then export. Buddy builds the snag list on the PC.</div>
+    <div class="grid2" style="margin-top:10px;">
+      <div class="field"><div class="notes-head"><label id="t_cap_name">Project name</label>
+        <button class="mic" id="mic_capname" data-rec="0" onclick="modalDictate('cap_name','mic_capname')"><span class="dot"></span><span>Dictate</span></button></div>
+        <input id="cap_name" placeholder="Project name"></div>
+      <div class="field"><div class="notes-head"><label id="t_cap_no">Project no.</label>
+        <button class="mic" id="mic_capno" data-rec="0" onclick="modalDictate('cap_no','mic_capno')"><span class="dot"></span><span>Dictate</span></button></div>
+        <input id="cap_no" placeholder="e.g. M5438"></div>
+    </div>
+    <div class="field"><label id="t_cap_date">Date</label><input id="cap_date" type="date"></div>
+    <div class="field"><div class="notes-head"><label id="t_cap_snags">Snags</label>
+      <button class="mic" id="mic_capsnags" data-rec="0" onclick="modalDictate('cap_snags','mic_capsnags')"><span class="dot"></span><span>Dictate</span></button></div>
+      <textarea id="cap_snags" class="ai-ta" placeholder="Describe each snag — Buddy splits them into the list. e.g. plant room grille rattling; condensate drain not insulated; hose reel door jammed..."></textarea></div>
+    <div class="field"><label id="t_cap_imgs">Images</label>
+      <div class="photos" id="cap_photos"></div>
+      <button class="pbtn" style="margin-top:8px" onclick="capAddImages()" id="t_cap_add">🖼 Insert images</button>
+    </div>
+    <div id="cap_busy" class="ai-busy" style="display:none"><span class="sp"></span><span id="t_cap_working">Building bundle…</span></div>
+    <div class="phr-add" style="margin-top:10px;">
+      <button class="prim" onclick="runCapture()" id="t_cap_go">Export to Buddy</button>
+    </div>
+    <button onclick="closeCapture()" id="t_cap_close" class="phr-close">Close</button>
+  </div>
+</div>
+
 <script>
 /* ================= i18n ================= */
 const I18N={
@@ -567,7 +591,8 @@ const I18N={
     dupitem:'Duplicate item',reinspect:'Re-inspect',
     plan_h:'Plan / Drawing',planimport:'＋ Add PDF plan',planrename:'Rename',plandel:'✕ Page',
     spell_h:'Spell check — review before export',spell_fix:'Fix in app',spell_go:'Export anyway',spell_add:'add word',
-    ai_q:'🎤 Dictate',ai_smart:'⚡ Smart',ai_working:'Processing…',qc_photo:'📷 Photo',qc_voice:'🎙 Voice',qc_note:'📝 Note',
+    ai_q:'🎤 Dictate',ai_smart:'⚡ Smart',ai_working:'Processing…',
+    capture:'📸 Capture',cap_h:'📸 Quick Capture → Buddy',cap_hint:'Type or speak the project name, number and snags, add image files, then export. Buddy builds the snag list on the PC.',cap_name:'Project name',cap_no:'Project no.',cap_date:'Date',cap_snags:'Snags',cap_imgs:'Images',cap_add:'🖼 Insert images',cap_go:'Export to Buddy',cap_close:'Close',cap_working:'Building bundle…',
     set_h:'Settings — Smart dictation',set_key:'Claude API key',set_keynote:'Stored only on this device. Never shared or built into the file.',set_model:'Model',set_test:'Test key',set_save:'Save',set_clear:'Clear key',set_close:'Close',
     set_nopersist:'Don’t keep the key on this device (paste each time)',set_sec:'Use a dedicated key with a spend limit, and keep your phone locked.',set_seclink:'Manage keys →',
     qs_h:'🎤 Dictate the inspection',qs_hint:'Say the project, number, date, client, contractor, then each snag. Claude fills what it can; blanks are highlighted for you.',qs_lbl:'Dictation',qs_go:'Create inspection',qs_close:'Close',
@@ -617,7 +642,8 @@ const I18N={
     dupitem:'Dupliseer item',reinspect:'Herinspeksie',
     plan_h:'Plan / Tekening',planimport:'＋ Voeg PDF-plan by',planrename:'Hernoem',plandel:'✕ Bladsy',
     spell_h:'Speltoets — gaan na voor uitvoer',spell_fix:'Regstel in app',spell_go:'Voer in elk geval uit',spell_add:'voeg woord by',
-    ai_q:'🎤 Dikteer',ai_smart:'⚡ Slim',ai_working:'Verwerk…',qc_photo:'📷 Foto',qc_voice:'🎙 Stem',qc_note:'📝 Nota',
+    ai_q:'🎤 Dikteer',ai_smart:'⚡ Slim',ai_working:'Verwerk…',
+    capture:'📸 Vaslê',cap_h:'📸 Vinnige Vaslegging → Buddy',cap_hint:'Tik of sê die projeknaam, nommer en foute, voeg beeldlêers by, en voer uit. Buddy bou die foutlys op die rekenaar.',cap_name:'Projeknaam',cap_no:'Projek nr.',cap_date:'Datum',cap_snags:'Foute',cap_imgs:'Beelde',cap_add:'🖼 Voeg beelde by',cap_go:'Voer uit na Buddy',cap_close:'Sluit',cap_working:'Bou bundel…',
     set_h:'Instellings — Slim diktering',set_key:'Claude API-sleutel',set_keynote:'Slegs op hierdie toestel gestoor. Nooit gedeel of in die lêer ingebou nie.',set_model:'Model',set_test:'Toets sleutel',set_save:'Stoor',set_clear:'Verwyder sleutel',set_close:'Sluit',
     set_nopersist:'Moenie die sleutel op hierdie toestel hou nie (plak elke keer)',set_sec:'Gebruik ’n toegewyde sleutel met ’n bestedingslimiet, en hou jou foon gesluit.',set_seclink:'Bestuur sleutels →',
     qs_h:'🎤 Dikteer die inspeksie',qs_hint:'Sê die projek, nommer, datum, kliënt, kontrakteur, dan elke fout. Claude vul in wat dit kan; leë velde word uitgelig.',qs_lbl:'Diktering',qs_go:'Skep inspeksie',qs_close:'Sluit',
@@ -650,7 +676,7 @@ function applyLang(){
   document.documentElement.lang=lang;
   const set=(id,k)=>{const e=document.getElementById(id); if(e) e.textContent=T(k);};
   set('t_title','title');set('langBtn','langBtn');
-  { const sub=document.getElementById('t_sub'); if(sub) sub.textContent=T(isQuick()?'sub_quick':(isSurvey()?'sub_survey':'sub')); }
+  { const sub=document.getElementById('t_sub'); if(sub) sub.textContent=T(isSurvey()?'sub_survey':'sub'); }
   set('t_mode','mode');set('t_mode_snag','mode_snag');set('t_mode_survey','mode_survey');set('t_mode_quick','mode_quick');
   set('t_firm_h','firm_h');set('t_logo','logo');set('t_uplogo','uplogo');set('t_rmlogo','rmlogo');
   set('t_firmname','firmname');set('t_firmdet','firmdet');set('t_proj_h','proj_h');
@@ -671,7 +697,8 @@ function applyLang(){
   set('cam_flip','cam_flip');set('cam_shoot','cam_shoot');set('cam_close','cam_close');
   set('t_word','word');set('t_phrases','phrases');set('t_phradd','phradd');set('t_phrclose','phrclose');
   set('t_spell_h','spell_h');set('t_spell_fix','spell_fix');set('t_spell_go','spell_go');
-  set('t_quickstart','ai_q');set('t_smartadd','ai_smart');set('t_qc_photo','qc_photo');set('t_qc_voice','qc_voice');set('t_qc_note','qc_note');
+  set('t_quickstart','ai_q');set('t_smartadd','ai_smart');set('t_capture','capture');
+  set('t_cap_h','cap_h');set('t_cap_hint','cap_hint');set('t_cap_name','cap_name');set('t_cap_no','cap_no');set('t_cap_date','cap_date');set('t_cap_snags','cap_snags');set('t_cap_imgs','cap_imgs');set('t_cap_add','cap_add');set('t_cap_go','cap_go');set('t_cap_close','cap_close');set('t_cap_working','cap_working');
   set('t_set_h','set_h');set('t_set_key','set_key');set('t_set_keynote','set_keynote');set('t_set_model','set_model');set('t_set_test','set_test');set('t_set_save','set_save');set('t_set_clear','set_clear');set('t_set_close','set_close');
   set('t_set_nopersist','set_nopersist');set('t_set_sec','set_sec');set('t_set_seclink','set_seclink');
   set('t_ai_working','ai_working');set('t_ai_working2','ai_working');
@@ -828,7 +855,7 @@ function loadCurrentFromStore(){
 }
 function applySnapshotToForm(d){
   const m=d.meta||{};
-  curMode = (d.mode==='survey') ? 'survey' : (d.mode==='quick' ? 'quick' : 'snag');
+  curMode = (d.mode==='survey') ? 'survey' : 'snag';
   curReportOpts = Object.assign({summary:true,plans:true,photos:true,history:true,group:false}, d.reportOpts||{});
   curHidden = new Set(d.hidden||[]);
   setVal('f_firm',m.firm);setVal('f_details',m.details);setVal('p_name',m.name);setVal('p_no',m.no);setVal('p_listno',m.listno);
@@ -898,11 +925,6 @@ function moveItem(id,dir){ // dir=-1 move earlier (up), +1 move later (down); nu
   pushUndo(lang==='af'?'skuif item':'move item', ()=>{ const x=items.find(i=>i.id===a.id), y=items.find(i=>i.id===b.id); if(x&&y){ x.snag=an; y.snag=bn; } });
   touch(); render();
 }
-// Quick-inspection one-tap capture: add a fresh entry and jump straight into photo / voice / note
-function quickCapture(kind){ addItem(); const it=items[items.length-1]; if(!it) return; const id=it.id;
-  if(kind==='photo'){ openCamera(id); }
-  else if(kind==='voice'){ toggleAudio(id); }
-  else { const ta=document.getElementById('notes_'+id); if(ta){ ta.focus(); try{ ta.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} } } }
 function renumberItems(){ if(!items.length) return;
   const prev=items.map(i=>({id:i.id,snag:i.snag})), prevSeq=seq;
   pushUndo(lang==='af'?'hernommer':'renumber', ()=>{ prev.forEach(p=>{ const it=items.find(x=>x.id===p.id); if(it) it.snag=p.snag; }); seq=prevSeq; });
@@ -961,14 +983,14 @@ function setCondition(id,val){ const it=items.find(i=>i.id===id); if(!it) return
   touch(); render(); }
 
 /* ===== mode (snag list vs condition survey) ===== */
-function setMode(m){ const nm=(m==='survey')?'survey':(m==='quick'?'quick':'snag'); if(nm===curMode){ updateModeBar(); return; }
+function setMode(m){ const nm=(m==='survey')?'survey':'snag'; if(nm===curMode){ updateModeBar(); return; }
   curMode=nm; saveCurrentToStore(); persistStore();
   // reset the status/condition filter group since its values differ between modes
   activeFilters.status=new Set();
   applyLang(); updateModeBar(); render();
-  flash(isQuick()?(lang==='af'?'Vinnige-inspeksie-modus.':'Quick-inspection mode.'):(isSurvey()?(lang==='af'?'Toestandsopname-modus.':'Condition-survey mode.'):(lang==='af'?'Foutlys-modus.':'Snag-list mode.'))); }
+  flash(isSurvey()?(lang==='af'?'Toestandsopname-modus.':'Condition-survey mode.'):(lang==='af'?'Foutlys-modus.':'Snag-list mode.')); }
 function updateModeBar(){ document.querySelectorAll('#modeSeg .seg-btn').forEach(b=>b.dataset.on=(b.dataset.mode===curMode)?'1':'0');
-  document.body.classList.toggle('survey', isSurvey()); document.body.classList.toggle('quick', isQuick()); }
+  document.body.classList.toggle('survey', isSurvey()); }
 // the rating value + display colour for an item, mode-aware
 function ratingVal(it){ return isSurvey()? (it.condition||'') : (it.status||''); }
 function ratingHex(it){ const v=ratingVal(it);
@@ -1926,7 +1948,6 @@ function itemCard(it){
 function render(){
   if(recId!=null) stopDictation();
   renderInspSelector(); renderFilters(); renderReportOpts(); applyLangStatic(); updateUndoBtn();
-  { const _qb=document.getElementById('quickBar'), _ar=document.getElementById('addRow'); if(_qb&&_ar){ const q=isQuick(); _qb.style.display=q?'flex':'none'; _ar.style.display=q?'none':'flex'; } }
   const c=document.getElementById('items'); c.innerHTML='';
   const shown=items.filter(passesFilter);
   if(shown.length===0){ c.innerHTML=`<div class="panel" style="text-align:center;color:var(--muted);font-size:12px">${lang==='af'?'Geen items pas by die filter nie.':'No items match the current filter.'}</div>`; return; }
@@ -2080,6 +2101,52 @@ async function exportBuddy(){
   }catch(e){ if(e&&e.name==='AbortError') return; /* otherwise fall through to download */ }
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click();
   setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} },0); done();
+}
+
+/* ---- Quick Capture → Buddy: raw name/number/date + snags + images; Buddy compiles the list ---- */
+let capImages=[];   // array of compressed JPEG dataURLs
+async function buddyShareZip(files,fname,msg){
+  const blob=zipStore(files);
+  if(blob.size>50*1024*1024){ const mb=(blob.size/1048576).toFixed(0);
+    if(!confirm(lang==='af'?`Bundel is ${mb}MB (bo 50MB). Gaan voort?`:`Bundle is ${mb}MB (over 50MB). Continue?`)) return false; }
+  try{ const file=new File([blob],fname,{type:'application/zip'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:fname}); flash(msg); return true; }
+  }catch(e){ if(e&&e.name==='AbortError') return false; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} },0); flash(msg); return true;
+}
+function openCapture(){ stopModalDictation();
+  setVal('cap_name',val('p_name')); setVal('cap_no',val('p_no')); setVal('cap_date',val('p_date')||new Date().toISOString().slice(0,10));
+  setVal('cap_snags',''); capImages=[]; renderCapImages();
+  document.getElementById('cap_busy').style.display='none';
+  document.querySelectorAll('#cap .mic span:last-child').forEach(s=>s.textContent=T('dictate'));
+  document.getElementById('cap').classList.add('on'); }
+function closeCapture(){ stopModalDictation(); document.getElementById('cap').classList.remove('on'); }
+function renderCapImages(){ const el=document.getElementById('cap_photos'); if(!el) return;
+  el.innerHTML=capImages.map((d,i)=>`<div class="thumb"><img src="${d}"><button class="x" onclick="delCapImage(${i})">&times;</button></div>`).join(''); }
+function delCapImage(i){ capImages.splice(i,1); renderCapImages(); }
+function capAddImages(){ const inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.multiple=true;
+  inp.onchange=e=>{ [...e.target.files].forEach(f=>{ compress(f,2000,0.85,d=>{ capImages.push(d); renderCapImages(); }); }); };
+  openPicker(inp); }
+async function runCapture(){
+  stopModalDictation();
+  const name=val('cap_name').trim(), no=val('cap_no').trim(), date=val('cap_date')||new Date().toISOString().slice(0,10), snags=val('cap_snags').trim();
+  if(!snags && !capImages.length){ flash(lang==='af'?'Voeg eers foute of beelde by.':'Add snags or images first.'); return; }
+  const busy=document.getElementById('cap_busy'); busy.style.display='flex';
+  const files=[], photosMeta=[]; const stamp=Date.now().toString(36);
+  for(let i=0;i<capImages.length;i++){ const pid=buddyId('cap_'+stamp+'_'+i); files.push({name:'photos/'+pid+'.jpg',data:dataURLtoBytes(capImages[i])}); photosMeta.push({id:pid,file:'photos/'+pid+'.jpg'}); }
+  const data={ format:'buddy-site-v1', app:BUDDY_APP, app_version:BUDDY_APP_VER, exported_at:buddyIsoLocal(),
+    project:{ job:no, name:name },
+    inspection:{ id:'cap'+stamp, title:(name||'Quick capture'), type:'snag', date:date, language:lang, raw_capture:true },
+    items:[{ no:1, text:snags, status:'info', photos:photosMeta.map(p=>p.id) }],
+    photos:photosMeta };
+  files.unshift({name:'buddy.json',data:new TextEncoder().encode(JSON.stringify(data,null,2))});
+  const slug='quick-capture';
+  const fname=`${buddyId(no||'capture')}_${date}_${slug}.buddy.zip`;
+  const msg=lang==='af'?`Vasgelê vir Buddy: ${capImages.length} beeld(e).`:`Captured ${capImages.length} image(s) for Buddy.`;
+  busy.style.display='none';
+  const ok=await buddyShareZip(files,fname,msg);
+  if(ok) closeCapture();
 }
 
 // Flatten a plan page + all its markup (strokes, zones, rooms, symbols, pins) into one JPEG,
