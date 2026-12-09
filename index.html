@@ -116,6 +116,10 @@
   body.survey{ --accent:#0ea5e9; --accent2:#38bdf8;
     background:radial-gradient(900px 500px at 100% -10%, rgba(14,165,233,.10), transparent 60%), var(--bg); }
   body.survey .seg-btn[data-on="1"]{background:rgba(14,165,233,.18);}
+  /* distinct green identity for quick-inspection mode */
+  body.quick{ --accent:#22c55e; --accent2:#4ade80;
+    background:radial-gradient(900px 500px at 100% -10%, rgba(34,197,94,.10), transparent 60%), var(--bg); }
+  body.quick .seg-btn[data-on="1"]{background:rgba(34,197,94,.18);}
 
   .photos{display:grid; grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); gap:8px; margin-top:10px;}
   .thumb{position:relative; aspect-ratio:1; border-radius:8px; overflow:hidden; border:1px solid var(--line);}
@@ -279,6 +283,7 @@
     <div class="seg" id="modeSeg">
       <button class="seg-btn" data-mode="snag" onclick="setMode('snag')" id="t_mode_snag">Snag list</button>
       <button class="seg-btn" data-mode="survey" onclick="setMode('survey')" id="t_mode_survey">Condition survey</button>
+      <button class="seg-btn" data-mode="quick" onclick="setMode('quick')" id="t_mode_quick">Quick</button>
     </div>
   </div>
 
@@ -384,6 +389,7 @@
     <button class="btn btn-sec" onclick="exportJSON()" id="t_backup">Backup</button>
     <button class="btn btn-sec" onclick="importJSON()" id="t_restore">Restore</button>
     <button class="btn btn-sec" onclick="exportCSV()" id="t_csv">CSV</button>
+    <button class="btn btn-sec" onclick="exportBuddy()" id="t_buddy">📦 Buddy</button>
     <button class="btn btn-sec" onclick="exportDOC()" id="t_word">Word</button>
     <button class="btn btn-pdf" onclick="checkThenPDF()" id="t_pdf">PDF</button>
   </div>
@@ -537,7 +543,7 @@ const I18N={
     firmname:'Firm Name',firmdet:'Firm Details (address / tel / email)',proj_h:'Project Details',
     pname:'Project Name',pno:'Project No.',listno:'Snag List No.',client:'Client',addr:'Site Address',insp:'Inspector',
     date:'Inspection Date',weather:'Weather / Site Conditions',additem:'＋ Add Inspection Item',
-    backup:'Backup',restore:'Restore',csv:'CSV',pdf:'PDF',new:'New',dup:'Duplicate',delinsp:'Delete',
+    backup:'Backup',restore:'Restore',csv:'CSV',pdf:'PDF',new:'New',dup:'Duplicate',delinsp:'Delete',buddy:'📦 Buddy',
     closed:'Closed Items',complete:'Complete',incomplete:'Incomplete',defect:'Defect',
     st_open:'Open',st_ongoing:'Ongoing',st_carried:'Carried-forward',st_closed:'Closed',
     cf_h:'Carried-forward items',cf_add:'＋ Add sub-item',cf_ref:'Ref / ID',cf_disc:'Discipline',cf_status:'Status',cf_closeout:'Close-out',cf_src:'Source ref',pdf_cf:'Carried-forward items',
@@ -566,7 +572,7 @@ const I18N={
     pdf_title:'INSPECTION SNAG LIST',pdf_sub:'Works completed — site inspection record',
     pdf_summary:'Outstanding Items Summary',pdf_detail:'Inspection Detail',pdf_signoff:'Sign-off',
     pdf_loc:'Location:',pdf_logged:'Logged:',pdf_notes:'Notes:',
-    mode:'Mode',mode_snag:'Snag list',mode_survey:'Condition survey',sub_survey:'Condition survey · existing building · PDF report',
+    mode:'Mode',mode_snag:'Snag list',mode_survey:'Condition survey',mode_quick:'Quick',sub_survey:'Condition survey · existing building · PDF report',sub_quick:'Quick notes · voice · photos',
     condition:'Condition (CIBSE A–D)',cond_A:'A · Good',cond_B:'B · Satisf.',cond_C:'C · Poor',cond_D:'D · End-of-life',cond_ni:'N/I',
     system:'System',asset:'Asset / equipment',timeframe:'Action / timeframe',observations:'Observations',life:'Remaining life',
     severity:'Severity',specref:'Spec reference',closedate:'Target close date',sourceref:'Carried-forward from',contractor:'Contractor (for acknowledgement)',
@@ -587,7 +593,7 @@ const I18N={
     firmname:'Firmanaam',firmdet:'Firmabesonderhede (adres / tel / e-pos)',proj_h:'Projekbesonderhede',
     pname:'Projeknaam',pno:'Projek Nr.',listno:'Foutlys Nr.',client:'Kliënt',addr:'Terreinadres',insp:'Inspekteur',
     date:'Inspeksiedatum',weather:'Weer / Terreintoestande',additem:'＋ Voeg Inspeksie-item By',
-    backup:'Rugsteun',restore:'Herstel',csv:'CSV',pdf:'PDF',new:'Nuut',dup:'Dupliseer',delinsp:'Skrap',
+    backup:'Rugsteun',restore:'Herstel',csv:'CSV',pdf:'PDF',new:'Nuut',dup:'Dupliseer',delinsp:'Skrap',buddy:'📦 Buddy',
     closed:'Voltooide Items',complete:'Voltooi',incomplete:'Onvoltooi',defect:'Gebrek',
     st_open:'Oop',st_ongoing:'Aan die gang',st_carried:'Oorgedra',st_closed:'Gesluit',
     cf_h:'Oorgedra items',cf_add:'＋ Voeg sub-item by',cf_ref:'Verw / ID',cf_disc:'Dissipline',cf_status:'Status',cf_closeout:'Afhandeling',cf_src:'Bron-verw',pdf_cf:'Oorgedra items',
@@ -616,7 +622,7 @@ const I18N={
     pdf_title:'INSPEKSIE FOUTLYS',pdf_sub:'Werk voltooi — terrein-inspeksierekord',
     pdf_summary:'Uitstaande Items Opsomming',pdf_detail:'Inspeksiebesonderhede',pdf_signoff:'Goedkeuring',
     pdf_loc:'Ligging:',pdf_logged:'Gelog:',pdf_notes:'Notas:',
-    mode:'Modus',mode_snag:'Foutlys',mode_survey:'Toestandsopname',sub_survey:'Toestandsopname · bestaande gebou · PDF-verslag',
+    mode:'Modus',mode_snag:'Foutlys',mode_survey:'Toestandsopname',mode_quick:'Vinnig',sub_survey:'Toestandsopname · bestaande gebou · PDF-verslag',sub_quick:'Vinnige notas · stem · foto’s',
     condition:'Toestand (CIBSE A–D)',cond_A:'A · Goed',cond_B:'B · Redelik',cond_C:'C · Swak',cond_D:'D · Einde-lewe',cond_ni:'N/G',
     system:'Stelsel',asset:'Bate / toerusting',timeframe:'Aksie / tydraam',observations:'Waarnemings',life:'Oorblywende lewe',
     severity:'Felheid',specref:'Spesifikasie-verwysing',closedate:'Teiken sluitdatum',sourceref:'Oorgedra vanaf',contractor:'Kontrakteur (vir erkenning)',
@@ -639,8 +645,8 @@ function applyLang(){
   document.documentElement.lang=lang;
   const set=(id,k)=>{const e=document.getElementById(id); if(e) e.textContent=T(k);};
   set('t_title','title');set('langBtn','langBtn');
-  { const sub=document.getElementById('t_sub'); if(sub) sub.textContent=T(isSurvey()?'sub_survey':'sub'); }
-  set('t_mode','mode');set('t_mode_snag','mode_snag');set('t_mode_survey','mode_survey');
+  { const sub=document.getElementById('t_sub'); if(sub) sub.textContent=T(isQuick()?'sub_quick':(isSurvey()?'sub_survey':'sub')); }
+  set('t_mode','mode');set('t_mode_snag','mode_snag');set('t_mode_survey','mode_survey');set('t_mode_quick','mode_quick');
   set('t_firm_h','firm_h');set('t_logo','logo');set('t_uplogo','uplogo');set('t_rmlogo','rmlogo');
   set('t_firmname','firmname');set('t_firmdet','firmdet');set('t_proj_h','proj_h');
   set('t_pname','pname');set('t_pno','pno');set('t_listno','listno');set('t_client','client');set('t_addr','addr');
@@ -649,7 +655,7 @@ function applyLang(){
   set('t_rs_h','rs_h');set('t_rs_hint','rs_hint');
   set('t_projbtn','projbtn');set('t_proj_modal_h','proj_modal_h');set('t_proj_save','proj_save');set('t_proj_import','proj_import');set('t_proj_export','proj_export');set('t_proj_close','proj_close');
   set('t_undo','undo');set('t_renum','renum');
-  set('t_backup','backup');set('t_restore','restore');set('t_csv','csv');set('t_pdf','pdf');
+  set('t_backup','backup');set('t_restore','restore');set('t_csv','csv');set('t_pdf','pdf');set('t_buddy','buddy');
   set('t_new','new');set('t_dup','dup');set('t_delinsp','delinsp');
   const ri=document.getElementById('t_reinspect'); if(ri) ri.textContent=T('reinspect');
   set('t_plan_h','plan_h');set('t_planimport','planimport');set('t_planrename','planrename');set('t_plandel','plandel');
@@ -737,6 +743,7 @@ const SYSTEMS=['HVAC','Ventilation','Heating','Cooling','Domestic Water','Draina
 const TIMEFRAMES=['Immediate','Within 1 yr','1–5 yrs','5–10 yrs'];
 let curMode='snag';            // 'snag' | 'survey' — stored per inspection
 function isSurvey(){ return curMode==='survey'; }
+function isQuick(){ return curMode==='quick'; }
 // mode-aware option lists (survey reuses the trade/priority fields with MEP-specific values)
 function tradeList(){ return isSurvey()?SYSTEMS:TRADES; }
 function prioList(){ return isSurvey()?TIMEFRAMES:PRIORITIES; }
@@ -816,7 +823,7 @@ function loadCurrentFromStore(){
 }
 function applySnapshotToForm(d){
   const m=d.meta||{};
-  curMode = (d.mode==='survey') ? 'survey' : 'snag';
+  curMode = (d.mode==='survey') ? 'survey' : (d.mode==='quick' ? 'quick' : 'snag');
   curReportOpts = Object.assign({summary:true,plans:true,photos:true,history:true,group:false}, d.reportOpts||{});
   curHidden = new Set(d.hidden||[]);
   setVal('f_firm',m.firm);setVal('f_details',m.details);setVal('p_name',m.name);setVal('p_no',m.no);setVal('p_listno',m.listno);
@@ -944,14 +951,14 @@ function setCondition(id,val){ const it=items.find(i=>i.id===id); if(!it) return
   touch(); render(); }
 
 /* ===== mode (snag list vs condition survey) ===== */
-function setMode(m){ const nm=(m==='survey')?'survey':'snag'; if(nm===curMode){ updateModeBar(); return; }
+function setMode(m){ const nm=(m==='survey')?'survey':(m==='quick'?'quick':'snag'); if(nm===curMode){ updateModeBar(); return; }
   curMode=nm; saveCurrentToStore(); persistStore();
   // reset the status/condition filter group since its values differ between modes
   activeFilters.status=new Set();
   applyLang(); updateModeBar(); render();
-  flash(isSurvey()?(lang==='af'?'Toestandsopname-modus.':'Condition-survey mode.'):(lang==='af'?'Foutlys-modus.':'Snag-list mode.')); }
+  flash(isQuick()?(lang==='af'?'Vinnige-inspeksie-modus.':'Quick-inspection mode.'):(isSurvey()?(lang==='af'?'Toestandsopname-modus.':'Condition-survey mode.'):(lang==='af'?'Foutlys-modus.':'Snag-list mode.'))); }
 function updateModeBar(){ document.querySelectorAll('#modeSeg .seg-btn').forEach(b=>b.dataset.on=(b.dataset.mode===curMode)?'1':'0');
-  document.body.classList.toggle('survey', isSurvey()); }
+  document.body.classList.toggle('survey', isSurvey()); document.body.classList.toggle('quick', isQuick()); }
 // the rating value + display colour for an item, mode-aware
 function ratingVal(it){ return isSurvey()? (it.condition||'') : (it.status||''); }
 function ratingHex(it){ const v=ratingVal(it);
@@ -1782,6 +1789,38 @@ function itemCard(it){
   const gpsHtml=it.gps?`<span class="coord">${it.gps.lat.toFixed(5)}, ${it.gps.lng.toFixed(5)} (±${it.gps.acc}m)</span><button onclick="captureGPS(${js(it.id)})">${T('update')}</button>`:`<button onclick="captureGPS(${js(it.id)})">📍 ${T('capgps')}</button>`;
   const histHtml=it.history&&it.history.length?`<div class="hist"><div style="display:flex;justify-content:flex-end;margin-bottom:3px"><button class="recbtn" style="padding:2px 9px;font-size:11px;min-height:auto" onclick="clearHistory(${js(it.id)})" title="${T('clearhist')}">✕ ${T('clearhist')}</button></div>${it.history.map(h=>`<div class="h-line">${h.ts} — <b>${h.from} → ${h.to}</b></div>`).join('')}</div>`:'';
   const audioHtml=it.audio?`<div class="audio-row"><audio controls src="${it.audio}"></audio><button class="recbtn" onclick="delAudio(${js(it.id)})">✕</button></div>`:`<div class="audio-row"><button class="recbtn" id="rec_${it.id}" data-rec="0" onclick="toggleAudio(${js(it.id)})">🎙 ${T('recmemo')}</button></div>`;
+  // ---- Quick inspection: a stripped-down card — location + notes (with dictation) + voice memo + photos ----
+  if(isQuick()){
+    const q_nums=items.map(i=>i.snag); const q_first=it.snag===Math.min(...q_nums), q_last=it.snag===Math.max(...q_nums);
+    div.innerHTML=`
+    <div class="item-head">
+      <span class="item-no" style="cursor:pointer" onclick="editSnagNo(${js(it.id)})" title="${T('editno')}">${T('snag_no')} ${String(it.snag).padStart(3,'0')}</span>
+      <button class="ord" onclick="moveItem(${js(it.id)},-1)" title="${T('moveup')}" ${q_first?'disabled':''}>▲</button>
+      <button class="ord" onclick="moveItem(${js(it.id)},1)" title="${T('movedn')}" ${q_last?'disabled':''}>▼</button>
+      <span class="loc" id="loclbl_${it.id}">${escHtml(it.loc)||''}</span>
+      <button class="del" onclick="delItem(${js(it.id)})">✕</button>
+    </div>
+    <div class="item-body">
+      <div class="field"><label>${T('loc')}</label><input value="${escAttr(it.loc)}" oninput="bind(${js(it.id)},'loc',this)" placeholder="${escAttr(T('loc'))}"></div>
+      <div class="field"><div class="notes-head"><label>${T('notes')}</label>
+        <div style="display:flex;gap:6px;">
+          <button class="mic" onclick="openPhrases(${js(it.id)},'notes')">📋 ${T('phrases')}</button>
+          <button class="mic" id="mic_${it.id}" data-rec="0" onclick="toggleDictation(${js(it.id)})"><span class="dot"></span>${T('dictate')}</button>
+        </div></div>
+        <textarea id="notes_${it.id}" oninput="bind(${js(it.id)},'notes',this)" placeholder="...">${escHtml(it.notes)}</textarea>
+        ${audioHtml}
+      </div>
+      <div class="field"><label>${T('photos')}</label>
+        <div class="photos">${photoHtml}</div>
+        <div class="photo-btns">
+          <button class="pbtn" onclick="openCamera(${js(it.id)})">📷 ${T('camera')}</button>
+          <button class="pbtn" onclick="pickPhoto(${js(it.id)},false)">🖼 ${T('gallery')}</button>
+        </div>
+        <div class="ts">${T('logged')}: ${it.ts}</div>
+      </div>
+    </div>`;
+    return div;
+  }
   const tradeOpts=['<option value="">— '+(isSurvey()?T('system'):T('trade'))+' —</option>'].concat(tradeList().map(t=>`<option value="${t}"${it.trade===t?' selected':''}>${t}</option>`)).join('');
   const prioOpts=['<option value="">— '+(isSurvey()?T('timeframe'):T('severity'))+' —</option>'].concat(prioList().map(p=>`<option value="${p}"${it.priority===p?' selected':''}>${p}</option>`)).join('');
   // optional traceability fields (both modes); System snag-only (survey already uses discipline-as-system)
@@ -1942,6 +1981,95 @@ function exportCSV(){ saveCurrentToStore(); const m=meta();
   const lines=[head].concat(rows).map(r=>r.map(csvCell).join(',')).join('\r\n');
   const blob=new Blob(['\ufeff'+lines],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download=`Snag-${(m.no||'inspection').replace(/[^\w-]/g,'')}-${m.date||''}.csv`; a.click(); URL.revokeObjectURL(a.href); flash(lang==='af'?'CSV afgelaai.':'CSV downloaded.'); }
+
+/* ================= Export to Buddy (buddy-site-v1 bundle: JSON + photos + plans + audio) ================= */
+const BUDDY_APP='Inspection Snag List', BUDDY_APP_VER='snag-web-5';
+// minimal store-only (no compression) ZIP writer — keeps the single-file app self-contained
+const _CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; } return t; })();
+function crc32(b){ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=(c>>>8)^_CRC[(c^b[i])&0xFF]; return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){ const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const u16=n=>[n&0xFF,(n>>8)&0xFF], u32=n=>[n&0xFF,(n>>8)&0xFF,(n>>16)&0xFF,(n>>24)&0xFF];
+  files.forEach(f=>{ const nm=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const lh=[].concat([0x50,0x4b,0x03,0x04],u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(sz),u32(sz),u16(nm.length),u16(0));
+    const local=new Uint8Array(lh.length+nm.length); local.set(lh,0); local.set(nm,lh.length);
+    parts.push(local,f.data);
+    const ch=[].concat([0x50,0x4b,0x01,0x02],u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(sz),u32(sz),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off));
+    const cen=new Uint8Array(ch.length+nm.length); cen.set(ch,0); cen.set(nm,ch.length); central.push(cen);
+    off+=local.length+sz; });
+  let cdSize=0; central.forEach(c=>cdSize+=c.length);
+  const eocd=new Uint8Array([].concat([0x50,0x4b,0x05,0x06],u16(0),u16(0),u16(files.length),u16(files.length),u32(cdSize),u32(off),u16(0)));
+  return new Blob([...parts,...central,eocd],{type:'application/zip'}); }
+function dataURLtoBytes(d){ const i=d.indexOf(','); const bin=atob(d.slice(i+1)); const u=new Uint8Array(bin.length); for(let j=0;j<bin.length;j++) u[j]=bin.charCodeAt(j); return u; }
+function reencodeJPEG(durl,maxSide,q){ return new Promise(res=>{ const img=new Image(); img.onload=()=>{ let w=img.width,h=img.height; const mx=Math.max(w,h);
+    if(mx>maxSide){ const s=maxSide/mx; w=Math.round(w*s); h=Math.round(h*s); } const c=document.createElement('canvas'); c.width=w; c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h); c.toBlob(b=>{ if(!b){res(null);return;} b.arrayBuffer().then(ab=>res(new Uint8Array(ab))).catch(()=>res(null)); },'image/jpeg',q||0.85); };
+    img.onerror=()=>res(null); img.src=durl; }); }
+function audioExt(d){ const m=(d.match(/^data:audio\/([a-z0-9.+-]+)/i)||[])[1]||'webm'; const s=m.toLowerCase(); return ({mp4:'m4a',mpeg:'mp3','x-m4a':'m4a',wave:'wav'})[s]||s; }
+function audioDuration(d){ return new Promise(res=>{ let done=false; const a=new Audio(); const t=setTimeout(()=>{ if(!done){done=true;res(0);} },1500);
+    a.onloadedmetadata=()=>{ if(done)return; done=true; clearTimeout(t); res(isFinite(a.duration)?+a.duration.toFixed(1):0); };
+    a.onerror=()=>{ if(done)return; done=true; clearTimeout(t); res(0); }; try{ a.src=d; }catch(e){ clearTimeout(t); res(0); } }); }
+function buddyIsoLocal(){ const d=new Date(), p=n=>String(n).padStart(2,'0'); const off=-d.getTimezoneOffset(), sg=off>=0?'+':'-';
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}${sg}${p(Math.floor(Math.abs(off)/60))}:${p(Math.abs(off)%60)}`; }
+function buddyService(t){ return ({'HVAC':'HVAC','Wet Services':'Wet services','Fire':'Fire','Electrical':'Electrical','Electronics':'Electrical','General/Other':'General'})[t]||''; }
+function buddyStatus(it,survey){ if(survey||isQuick()) return 'info'; return it.status==='closed'?'closed':'open'; }
+function buddyPriority(p,survey){ if(survey) return ''; return ({Critical:'high',Major:'normal',Minor:'low'})[p]||''; }
+function buddyResponsible(notes){ const m=String(notes||'').match(/^(?:responsibility|verantwoordelikheid)\s*:\s*(.+)$/im); return m?m[1].trim():''; }
+function buddyAttendees(m){ const line=(String(m.details||'').split('\n').find(l=>/^(attendees|teenwoordig)\s*:/i.test(l))||''); if(!line) return [];
+  return line.replace(/^[^:]*:\s*/,'').split(/[;,]/).map(s=>s.trim()).filter(Boolean); }
+const buddyId=s=>String(s||'').replace(/[^A-Za-z0-9_-]/g,'_');
+
+async function exportBuddy(){
+  saveCurrentToStore();
+  const m=meta(), survey=isSurvey();
+  const files=[], photosMeta=[], plansMeta=[], audioMeta=[], itemsOut=[];
+  const havePlan=id=>plans.some(p=>p.id===id);
+  let photoCount=0;
+  const ordered=[...items].filter(inRep).sort((a,b)=>a.snag-b.snag);
+  flash(lang==='af'?'Bou Buddy-bundel…':'Building Buddy bundle…');
+  for(const it of ordered){
+    const photoIds=[];
+    for(let i=0;i<(it.photos||[]).length;i++){ const pid=buddyId(it.id+'_'+i); const bytes=await reencodeJPEG(it.photos[i],2000,0.85); if(!bytes) continue;
+      files.push({name:'photos/'+pid+'.jpg',data:bytes}); photosMeta.push({id:pid,file:'photos/'+pid+'.jpg'}); photoIds.push(pid); photoCount++; }
+    const audioIds=[];
+    if(it.audio){ const aid=buddyId('a_'+it.id), ext=audioExt(it.audio);
+      try{ const bytes=dataURLtoBytes(it.audio); files.push({name:'audio/'+aid+'.'+ext,data:bytes}); const dur=await audioDuration(it.audio);
+        audioMeta.push({id:aid,file:'audio/'+aid+'.'+ext,transcript:'',duration_s:dur}); audioIds.push(aid); }catch(e){} }
+    const out={ id:buddyId(it.id), no:it.snag, text:normText(it.notes)||'', status:buddyStatus(it,survey), photos:photoIds };
+    if(it.loc) out.location=it.loc;
+    const svc=buddyService(it.trade); if(svc) out.service=svc;
+    const pr=buddyPriority(it.priority,survey); if(pr) out.priority=pr;
+    const resp=buddyResponsible(it.notes); if(resp) out.responsible=resp;
+    if(it.closedate) out.due=it.closedate;
+    if(audioIds.length) out.audio=audioIds;
+    if(it.planRef&&it.planRef.planId&&havePlan(it.planRef.planId)) out.plan_pin={plan_id:buddyId(it.planRef.planId),x:+(+it.planRef.fx).toFixed(4),y:+(+it.planRef.fy).toFixed(4)};
+    itemsOut.push(out);
+  }
+  for(const pl of plans){ try{ const durl=await planComposite(pl); if(!durl) continue; const plid=buddyId(pl.id);
+    files.push({name:'plans/'+plid+'.jpg',data:dataURLtoBytes(durl)}); plansMeta.push({id:plid,file:'plans/'+plid+'.jpg',name:pl.name||'Plan'}); }catch(e){} }
+  const data={ format:'buddy-site-v1', app:BUDDY_APP, app_version:BUDDY_APP_VER, exported_at:buddyIsoLocal(),
+    project:{ job:m.no||'', name:m.name||'' },
+    inspection:{ id:buddyId(store.current), title:(m.listno||(survey?'Condition survey':(isQuick()?'Quick notes':'Snag list'))), type:(survey?'inspection':(isQuick()?'notes':'snag')), date:(m.date||new Date().toISOString().slice(0,10)), language:lang },
+    items:itemsOut, photos:photosMeta };
+  if(m.addr) data.project.site=m.addr;
+  if(m.inspector) data.inspection.inspector=m.inspector;
+  const att=buddyAttendees(m); if(att.length) data.inspection.attendees=att;
+  if(plansMeta.length) data.plans=plansMeta;
+  if(audioMeta.length) data.audio=audioMeta;
+  files.unshift({name:'buddy.json',data:new TextEncoder().encode(JSON.stringify(data,null,2))});
+  const blob=zipStore(files);
+  if(blob.size>50*1024*1024){ const mb=(blob.size/1048576).toFixed(0);
+    if(!confirm(lang==='af'?`Bundel is ${mb}MB (bo 50MB). Gaan voort?`:`Bundle is ${mb}MB (over 50MB). Continue?`)) return; }
+  const job=buddyId(m.no||'job'), date=(m.date||new Date().toISOString().slice(0,10));
+  const slug=(data.inspection.title||'inspection').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'inspection';
+  const fname=`${job}_${date}_${slug}.buddy.zip`;
+  const done=()=>flash(lang==='af'?`Uitgevoer: ${itemsOut.length} items, ${photoCount} foto's vir Buddy.`:`Exported ${itemsOut.length} items, ${photoCount} photos for Buddy.`);
+  // prefer the Android share sheet (Web Share with files); fall back to a plain download
+  try{ const file=new File([blob],fname,{type:'application/zip'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:fname}); done(); return; }
+  }catch(e){ if(e&&e.name==='AbortError') return; /* otherwise fall through to download */ }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} },0); done();
+}
 
 // Flatten a plan page + all its markup (strokes, zones, rooms, symbols, pins) into one JPEG,
 // so the Word doc can show the marked-up plan just like the PDF (Word HTML can't overlay vectors).
@@ -2170,7 +2298,7 @@ function spellIssues(){ const issues=[]; const survey=isSurvey();
   items.forEach(it=>{ if(!inRep(it)) return; const n=(survey?T('item_no'):T('snag_no'))+' '+String(it.snag).padStart(3,'0');
     ck(n+' · '+(survey?T('observations'):T('notes')), it.notes); ck(n+' · '+T('recommendation'), it.recommendation);
     ck(n+' · '+T('loc'), it.loc); ck(n+' · '+T('room'), it.room); if(survey) ck(n+' · '+T('asset'), it.asset);
-    if(!survey){
+    if(!survey && !isQuick()){
       // severity is mandatory and must be one of the enum values
       if(!it.priority) issues.push({where:n,msg:(lang==='af'?'felheid ontbreek (Krities/Belangrik/Gering)':'severity missing (Critical/Major/Minor)')});
       // discipline must be present so the tag is uniformly "Discipline · Severity"
